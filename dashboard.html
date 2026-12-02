@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWSP — لوحة تحكم المالك والإدارة (Owner Dashboard)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #151e32;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 18px;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 { font-size: 1.25rem; font-weight: 700; }
+    .title-group p { font-size: 0.84rem; color: var(--muted); }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .badge.online, .badge.resolved, .badge.closed { color: var(--success); border-color: rgba(34, 197, 94, 0.4); }
+    .badge.offline { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
+    .badge.open, .badge.acknowledged { color: var(--warning); border-color: rgba(245, 158, 11, 0.4); }
+    .badge.owner { color: #c084fc; border-color: rgba(192, 132, 252, 0.45); }
+
+    input, select, button { font-family: inherit; font-size: 0.88rem; }
+
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      width: 100%;
+    }
+
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    button {
+      background: var(--primary);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    button.active-mode { background: var(--warning); color: #451a03; }
+    button.ai-active { background: var(--success); color: #052e16; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.success { background: var(--success); color: #052e16; }
+    button.small { padding: 4px 9px; font-size: 0.78rem; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #082f49;
+      border-color: var(--primary);
+    }
+
+    .tab-panel { display: none; flex-direction: column; gap: 16px; }
+    .tab-panel.active { display: flex; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat-card .label { color: var(--muted); font-size: 0.8rem; }
+    .stat-card .value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+
+    .top-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .top-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .card-header h2 { font-size: 1.02rem; }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-stage video,
+    .video-stage img.ai-stream {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 460px;
+      object-fit: contain;
+    }
+
+    .video-stage canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .video-stage.interactive canvas {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    .mode-hint {
+      font-size: 0.82rem;
+      color: var(--primary);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+
+    th, td {
+      text-align: right;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--surface-2);
+      position: sticky;
+      top: 0;
+    }
+
+    .log-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--primary);
+      white-space: pre-wrap;
+      direction: ltr;
+      text-align: left;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .evidence-thumb {
+      width: 64px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .empty { text-align: center; color: var(--muted); padding: 16px; font-size: 0.85rem; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="login-overlay" style="display:none;">
+    <form class="login-card" onsubmit="doLogin(event)">
+      <h2>تسجيل الدخول — AWSP</h2>
+      <p style="font-size:0.84rem; color:var(--muted);">أدخل بيانات حساب المالك أو المسؤول للوصول إلى لوحة التحكم.</p>
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <input id="loginUser" type="text" value="admin" required />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input id="loginPass" type="password" placeholder="••••••••" required />
+      </div>
+      <div id="loginError" style="color:var(--danger); font-size:0.82rem; display:none;"></div>
+      <button type="submit">دخول</button>
+    </form>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="title-group">
+        <h1>لوحة تحكم المالك والإدارة — AWSP</h1>
+        <p>تحكم كامل بالكاميرات، الفيديوهات، المناطق، الحوادث، المستخدمين، وإعدادات الذكاء الاصطناعي</p>
+      </div>
+      <div class="header-controls">
+        <span id="userBadge" class="badge owner" style="display:none;"></span>
+        <input id="apiBaseInput" type="text" value="http://127.0.0.1:8000" style="width: 195px; direction: ltr;" />
+        <button class="small" onclick="refreshAll()">تحديث</button>
+        <button id="logoutBtn" class="secondary small" onclick="doLogout()" style="display:none;">خروج</button>
+        <span id="healthBadge" class="badge offline">غير متصل</span>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="stats-grid">
+      <div class="stat-card"><div class="label">الفيديوهات</div><div class="value" id="statVideos">0</div></div>
+      <div class="stat-card"><div class="label">الكاميرات</div><div class="value" id="statCameras">0</div></div>
+      <div class="stat-card"><div class="label">المناطق النشطة</div><div class="value" id="statZones">0</div></div>
+      <div class="stat-card"><div class="label">حوادث مفتوحة</div><div class="value" id="statOpenIncidents" style="color: var(--warning);">0</div></div>
+      <div class="stat-card"><div class="label">حوادث محلولة / مغلقة</div><div class="value" id="statResolvedIncidents" style="color: var(--success);">0</div></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('monitoring', this)">المراقبة والفيديو والمناطق</button>
+      <button class="tab-btn" onclick="switchTab('cameras', this)">إدارة الكاميرات</button>
+      <button class="tab-btn" onclick="switchTab('incidents', this)">الحوادث والأدلة</button>
+      <button class="tab-btn" onclick="switchTab('users', this)">المستخدمون والصلاحيات</button>
+      <button class="tab-btn" onclick="switchTab('system', this)">الإعدادات والنظام والتدقيق</button>
+    </nav>
+
+    <!-- TAB 1: Monitoring, Videos & Zones -->
+    <section id="tab-monitoring" class="tab-panel active">
+      <div class="top-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>شاشة المراقبة والذكاء الاصطناعي (YOLOv8n)</h2>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="btnModeAI" class="small ai-active" onclick="setMode('ai')">تشغيل كشف البشر (AI)</button>
+              <button id="btnModeView" class="small secondary" onclick="setMode('view')">عرض الفيديو</button>
+              <button id="btnModeDraw" class="small secondary" onclick="setMode('draw')">رسم منطقة</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <label style="font-size:0.82rem; color:var(--muted);">الفيديو:</label>
+            <select id="videoSelect" onchange="onVideoSelected()" style="flex:1; min-width:200px;"></select>
+            <button class="secondary small" onclick="addDefaultAIZone()">+ المنطقة الافتراضية</button>
+            <button class="danger small" onclick="captureIncidentSnapshot()">التقاط مخالفة</button>
+          </div>
+
+          <div id="modeHint" class="mode-hint"></div>
+
+          <div id="videoStage" class="video-stage">
+            <img id="aiStreamImg" class="ai-stream" alt="بث الذكاء الاصطناعي YOLOv8" />
+            <video id="factoryVideo" controls loop playsinline style="display:none;"></video>
+            <canvas id="overlayCanvas" style="display:none;"></canvas>
+          </div>
+
+          <div id="drawControls" style="display:none; background:var(--surface-2); padding:12px; border-radius:8px;">
+            <div class="form-grid">
+              <div class="field"><label>اسم المنطقة</label><input id="drawZoneName" type="text" value="منطقة محظورة جديدة" /></div>
+              <div class="field">
+                <label>النوع</label>
+                <select id="drawZoneType">
+                  <option value="restricted">restricted (محظورة)</option>
+                  <option value="dwell">dwell (مدة بقاء)</option>
+                </select>
+              </div>
+              <div class="field"><label>أقصى مدة بقاء (ث)</label><input id="drawZoneDwell" type="number" value="5" /></div>
+              <div class="field" style="display:flex; gap:6px; align-items:flex-end;">
+                <button class="success small" onclick="saveDrawnZone()" style="flex:1;">حفظ</button>
+                <button class="secondary small" onclick="clearDrawnPoints()">مسح</button>
+              </div>
+            </div>
+            <div style="margin-top:6px; font-size:0.8rem; color:var(--muted);">النقاط: <span id="drawnPointsCount">0</span></div>
+          </div>
+
+          <div id="trackingOutput" class="log-box">جاهز للعمل...</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <!-- Video Upload & Manage -->
+          <div class="card">
+            <div class="card-header"><h2>إضافة وإدارة الفيديوهات</h2></div>
+            <form onsubmit="uploadVideo(event)" class="form-grid">
+              <div class="field"><label>اسم الفيديو</label><input id="upVideoName" type="text" placeholder="خط الإنتاج" required /></div>
+              <div class="field"><label>Camera ID</label><input id="upVideoCamId" type="number" value="1" required /></div>
+              <div class="field" style="grid-column:1 / -1;"><label>ملف الفيديو (.mp4, .avi, .mov, .mkv)</label><input id="upVideoFile" type="file" accept=".mp4,.avi,.mov,.mkv" required /></div>
+              <div class="field" style="grid-column:1 / -1;"><button type="submit" style="width:100%;">رفع الفيديو</button></div>
+            </form>
+            <div class="table-wrap" style="max-height:160px;">
+              <table>
+                <thead><tr><th>ID</th><th>الاسم</th><th>الكاميرا</th><th>إجراء</th></tr></thead>
+                <tbody id="videosBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Zones Management -->
+          <div class="card">
+            <div class="card-header">
+              <h2>إدارة المناطق</h2>
+              <button class="secondary small" onclick="loadZones()">تحديث</button>
+            </div>
+            <div class="table-wrap" style="max-height:220px;">
+              <table>
+                <thead><tr><th>ID</th><th>الاسم</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead>
+                <tbody id="zonesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Cameras -->
+    <section id="tab-cameras" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>إدارة الكاميرات</h2>
+          <button class="secondary small" onclick="loadCameras()">تحديث</button>
+        </div>
+        <form onsubmit="createCamera(event)" class="form-grid">
+          <div class="field"><label>اسم الكاميرا</label><input id="newCamName" type="text" placeholder="كاميرا البوابة" required /></div>
+          <div class="field">
+            <label>الحالة الأولية</label>
+            <select id="newCamStatus"><option value="online">online</option><option value="offline">offline</option></select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;"><button type="submit" style="width:100%;">إضافة كاميرا</button></div>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>الاسم</th><th>الاتصال</th><th>مفعّلة</th><th>آخر Heartbeat</th><th>إجراء</th></tr></thead>
+            <tbody id="camerasBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Incidents & Evidence -->
+    <section id="tab-incidents" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>سجل الحوادث والأدلة</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="incidentFilter" onchange="loadIncidents()" style="width:auto;">
+              <option value="">كل الحالات</option>
+              <option value="open">open</option>
+              <option value="acknowledged">acknowledged</option>
+              <option value="resolved">resolved</option>
+              <option value="closed">closed</option>
+            </select>
+            <input id="incidentTypeFilter" type="text" placeholder="نوع الحدث..." style="width:150px;" onchange="loadIncidents()" />
+            <input id="incidentDateFrom" type="date" style="width:140px;" onchange="loadIncidents()" />
+            <input id="incidentDateTo" type="date" style="width:140px;" onchange="loadIncidents()" />
+            <button class="secondary small" onclick="loadIncidents()">تصفية</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:420px;">
+          <table>
+            <thead><tr><th>ID</th><th>الكاميرا</th><th>المنطقة</th><th>Track</th><th>الحدث</th><th>الحالة</th><th>الأدلة</th><th>إدارة</th></tr></thead>
+            <tbody id="incidentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Users & Permissions -->
+    <section id="tab-users" class="tab-panel">
+      <div class="top-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>إدارة المستخدمين والصلاحيات</h2>
+            <button class="secondary small" onclick="loadUsers()">تحديث</button>
+          </div>
+          <form onsubmit="createUser(event)" class="form-grid">
+            <div class="field"><label>اسم المستخدم</label><input id="newUserName" type="text" required /></div>
+            <div class="field"><label>كلمة المرور</label><input id="newUserPass" type="password" required /></div>
+            <div class="field">
+              <label>الدور (Role)</label>
+              <select id="newUserRole">
+                <option value="security">security</option>
+                <option value="supervisor">supervisor</option>
+                <option value="admin">admin</option>
+              </select>
+            </div>
+            <div class="field" style="display:flex; align-items:flex-end;"><button type="submit" style="width:100%;">إنشاء مستخدم</button></div>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>الاسم</th><th>الدور</th><th>نشط</th><th>إجراء</th></tr></thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>تغيير كلمة المرور الخاصة بي</h2></div>
+          <form onsubmit="changeMyPassword(event)" class="form-grid" style="grid-template-columns:1fr;">
+            <div class="field"><label>كلمة المرور الحالية</label><input id="curPw" type="password" required /></div>
+            <div class="field"><label>كلمة المرور الجديدة</label><input id="newPw" type="password" required /></div>
+            <button type="submit">تحديث كلمة المرور</button>
+          </form>
+          <div id="pwChangeMsg" style="font-size:0.84rem; color:var(--success);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Settings, System Status & Audit Logs -->
+    <section id="tab-system" class="tab-panel">
+      <div class="top-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>إعدادات الكشف والتنبيهات (Owner)</h2>
+            <button class="secondary small" onclick="loadSettings()">تحديث</button>
+          </div>
+          <form onsubmit="saveSettings(event)" class="form-grid">
+            <div class="field"><label>YOLO Confidence</label><input id="setConf" type="number" step="0.01" min="0.05" max="0.95" /></div>
+            <div class="field"><label>YOLO NMS IoU</label><input id="setIou" type="number" step="0.01" min="0.1" max="0.95" /></div>
+            <div class="field"><label>YOLO Image Size</label><input id="setImgsz" type="number" step="32" min="320" max="1280" /></div>
+            <div class="field"><label>Frame Stride</label><input id="setStride" type="number" min="1" max="5" /></div>
+            <div class="field"><label>Inactivity Limit (sec)</label><input id="setInact" type="number" min="5" /></div>
+            <div class="field"><label>Jitter Tolerance (px)</label><input id="setJitter" type="number" step="0.5" min="1" /></div>
+            <div class="field" style="grid-column:1 / -1;"><button type="submit" style="width:100%;">حفظ الإعدادات</button></div>
+          </form>
+          <div id="settingsMsg" style="font-size:0.84rem; color:var(--success);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>حالة النظام والنسخ الاحتياطي</h2>
+            <button class="secondary small" onclick="loadSystemStatus()">تحديث</button>
+          </div>
+          <div id="systemStatusBox" class="log-box" style="max-height:200px;">جاري التحميل...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>سجل التدقيق الأمني (Audit Logs)</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>المستخدم</th><th>الإجراء</th><th>الهدف</th><th>التفاصيل</th><th>الوقت</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const video = document.getElementById("factoryVideo");
+    const aiImg = document.getElementById("aiStreamImg");
+    const canvas = document.getElementById("overlayCanvas");
+    const ctx = canvas.getContext("2d");
+    const stage = document.getElementById("videoStage");
+
+    let currentMode = "ai";
+    let videosList = [];
+    let selectedVideo = null;
+    let activeZones = [];
+    let drawnPoints = [];
+
+    function apiBase() {
+      return document.getElementById("apiBaseInput").value.replace(/\/+$/, "");
+    }
+
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+      return m ? decodeURIComponent(m[2]) : "";
+    }
+
+    function logMsg(msg) {
+      document.getElementById("trackingOutput").textContent = msg;
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      btn.classList.add("active");
+      if (name === "users") loadUsers();
+      if (name === "system") { loadSettings(); loadSystemStatus(); }
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      const method = (options.method || "GET").toUpperCase();
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        const csrf = getCookie("awsp_csrf");
+        if (csrf) headers.set("X-CSRF-Token", csrf);
+      }
+      const res = await fetch(`${apiBase()}${path}`, { ...options, headers, credentials: "include" });
+      if (res.status === 401) showLogin(true);
+      return res;
+    }
+
+    function showLogin(show) {
+      document.getElementById("loginOverlay").style.display = show ? "flex" : "none";
+      document.getElementById("logoutBtn").style.display = show ? "none" : "inline-block";
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("loginError");
+      errEl.style.display = "none";
+      const res = await fetch(`${apiBase()}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          username: document.getElementById("loginUser").value,
+          password: document.getElementById("loginPass").value
+        })
+      });
+      if (!res.ok) {
+        errEl.textContent = res.status === 429 ? "محاولات كثيرة فاشلة. انتظر قليلاً." : "بيانات الدخول غير صحيحة";
+        errEl.style.display = "block";
+        return;
+      }
+      document.getElementById("loginPass").value = "";
+      showLogin(false);
+      refreshAll();
+    }
+
+    async function doLogout() {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+      aiImg.src = "";
+      showLogin(true);
+    }
+
+    function syncCanvasSize() {
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      renderOverlay();
+    }
+
+    video.addEventListener("loadedmetadata", syncCanvasSize);
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("btnModeAI").className = mode === "ai" ? "small ai-active" : "small secondary";
+      document.getElementById("btnModeView").className = mode === "view" ? "small active-mode" : "small secondary";
+      document.getElementById("btnModeDraw").className = mode === "draw" ? "small active-mode" : "small secondary";
+      document.getElementById("drawControls").style.display = mode === "draw" ? "block" : "none";
+      stage.classList.toggle("interactive", mode === "draw");
+
+      const hint = document.getElementById("modeHint");
+      if (mode === "ai") {
+        aiImg.style.display = "block";
+        video.style.display = "none";
+        video.pause();
+        canvas.style.display = "none";
+        if (selectedVideo) aiImg.src = `${apiBase()}/api/videos/${selectedVideo.id}/stream?t=${Date.now()}`;
+        hint.innerHTML = "الوضع الحالي: <strong>كشف البشر بالذكاء الاصطناعي (YOLOv8n)</strong>";
+      } else {
+        aiImg.src = "";
+        aiImg.style.display = "none";
+        video.style.display = "block";
+        canvas.style.display = "block";
+        if (selectedVideo) {
+          const targetSrc = `${apiBase()}/api/videos/${selectedVideo.id}/file`;
+          if (video.src !== targetSrc) video.src = targetSrc;
+        }
+        hint.innerHTML = mode === "draw"
+          ? "الوضع الحالي: <strong>رسم منطقة</strong> — اضغط بالماوس على الفيديو لتحديد الزوايا ثم حفظ."
+          : "الوضع الحالي: <strong>عرض الفيديو</strong>";
+        syncCanvasSize();
+      }
+    }
+
+    function onVideoSelected() {
+      const id = Number(document.getElementById("videoSelect").value);
+      selectedVideo = videosList.find(v => v.id === id) || null;
+      setMode(currentMode);
+    }
+
+    function selectVideoById(id) {
+      document.getElementById("videoSelect").value = id;
+      onVideoSelected();
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (currentMode !== "draw") return;
+      const rect = canvas.getBoundingClientRect();
+      const pt = [
+        Math.round((e.clientX - rect.left) * (canvas.width / rect.width)),
+        Math.round((e.clientY - rect.top) * (canvas.height / rect.height))
+      ];
+      drawnPoints.push(pt);
+      document.getElementById("drawnPointsCount").textContent = drawnPoints.length;
+      renderOverlay();
+    });
+
+    function clearDrawnPoints() {
+      drawnPoints = [];
+      document.getElementById("drawnPointsCount").textContent = "0";
+      renderOverlay();
+    }
+
+    function renderOverlay() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      activeZones.filter(z => z.is_active).forEach(z => {
+        const pts = z.points || [];
+        if (pts.length < 3) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = z.zone_type === "restricted" ? "rgba(239,68,68,0.25)" : "rgba(245,158,11,0.25)";
+        ctx.strokeStyle = z.zone_type === "restricted" ? "#ef4444" : "#f59e0b";
+        ctx.lineWidth = 3;
+        ctx.fill();
+        ctx.stroke();
+      });
+      if (drawnPoints.length > 0) {
+        ctx.beginPath();
+        ctx.moveTo(drawnPoints[0][0], drawnPoints[0][1]);
+        for (let i = 1; i < drawnPoints.length; i++) ctx.lineTo(drawnPoints[i][0], drawnPoints[i][1]);
+        if (drawnPoints.length >= 3) ctx.closePath();
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    async function checkHealth() {
+      const badge = document.getElementById("healthBadge");
+      try {
+        const res = await fetch(`${apiBase()}/`);
+        const data = await res.json();
+        badge.className = res.ok && data.status === "online" ? "badge online" : "badge offline";
+        badge.textContent = res.ok && data.status === "online" ? "متصل" : "خطأ";
+      } catch {
+        badge.className = "badge offline";
+        badge.textContent = "غير متصل";
+      }
+    }
+
+    async function loadVideos() {
+      const sel = document.getElementById("videoSelect");
+      const tbody = document.getElementById("videosBody");
+      const res = await apiFetch("/api/videos");
+      if (!res.ok) return;
+      videosList = await res.json();
+      document.getElementById("statVideos").textContent = videosList.length;
+      if (!videosList.length) {
+        sel.innerHTML = "<option value=''>لا توجد فيديوهات</option>";
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">لا توجد فيديوهات</td></tr>';
+        return;
+      }
+      const prevId = selectedVideo ? selectedVideo.id : null;
+      sel.innerHTML = videosList.map(v => `<option value="${v.id}">${v.name} (Cam ${v.camera_id})</option>`).join("");
+      if (prevId && videosList.some(v => v.id === prevId)) sel.value = prevId;
+      else { selectedVideo = videosList[0]; sel.value = selectedVideo.id; setMode(currentMode); }
+      tbody.innerHTML = videosList.map(v => `
+        <tr>
+          <td>${v.id}</td><td>${v.name}</td><td>${v.camera_id}</td>
+          <td>
+            <button class="small" onclick="selectVideoById(${v.id})">تشغيل</button>
+            <button class="danger small" onclick="deleteVideo(${v.id})">حذف</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function uploadVideo(e) {
+      e.preventDefault();
+      const f = document.getElementById("upVideoFile");
+      if (!f.files.length) return;
+      const fd = new FormData();
+      fd.append("file", f.files[0]);
+      fd.append("name", document.getElementById("upVideoName").value);
+      fd.append("camera_id", document.getElementById("upVideoCamId").value);
+      const res = await apiFetch("/api/videos/upload", { method: "POST", body: fd });
+      if (res.ok) {
+        f.value = "";
+        await loadVideos();
+        await loadCameras();
+        logMsg("تم رفع الفيديو بنجاح.");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        logMsg(`فشل رفع الفيديو (${res.status}): ${err.detail || ""}`);
+      }
+    }
+
+    async function deleteVideo(id) {
+      await apiFetch(`/api/videos/${id}`, { method: "DELETE" });
+      if (selectedVideo && selectedVideo.id === id) selectedVideo = null;
+      loadVideos();
+    }
+
+    async function loadZones() {
+      const res = await apiFetch("/api/zones?include_inactive=true");
+      if (!res.ok) return;
+      activeZones = await res.json();
+      document.getElementById("statZones").textContent = activeZones.filter(z => z.is_active).length;
+      renderOverlay();
+      const tbody = document.getElementById("zonesBody");
+      if (!activeZones.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">لا توجد مناطق</td></tr>';
+        return;
+      }
+      tbody.innerHTML = activeZones.map(z => `
+        <tr>
+          <td>${z.id}</td><td>${z.name}</td><td>${z.zone_type}</td>
+          <td><span class="badge ${z.is_active ? "online" : "offline"}">${z.is_active ? "نشطة" : "معطلة"}</span></td>
+          <td>
+            <button class="secondary small" onclick="toggleZone(${z.id}, ${!z.is_active})">${z.is_active ? "تعطيل" : "تفعيل"}</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    async function toggleZone(id, nextState) {
+      await apiFetch(`/api/zones/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: nextState })
+      });
+      loadZones();
+    }
+
+    async function saveDrawnZone() {
+      if (drawnPoints.length < 3) { alert("حدد 3 نقاط على الأقل"); return; }
+      const res = await apiFetch("/api/zones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("drawZoneName").value || "منطقة جديدة",
+          zone_type: document.getElementById("drawZoneType").value,
+          points: drawnPoints,
+          max_dwell_seconds: Number(document.getElementById("drawZoneDwell").value) || 60
+        })
+      });
+      if (res.ok) { clearDrawnPoints(); await loadZones(); setMode("ai"); }
+    }
+
+    async function addDefaultAIZone() {
+      const w = video.videoWidth || 1280, h = video.videoHeight || 720;
+      await apiFetch("/api/zones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "منطقة AI الافتراضية",
+          zone_type: "restricted",
+          points: [[Math.round(w*0.05), Math.round(h*0.45)], [Math.round(w*0.45), Math.round(h*0.45)], [Math.round(w*0.45), Math.round(h*0.98)], [Math.round(w*0.05), Math.round(h*0.98)]],
+          max_dwell_seconds: 5
+        })
+      });
+      loadZones();
+    }
+
+    async function captureIncidentSnapshot() {
+      const camId = selectedVideo ? selectedVideo.camera_id : 1;
+      const incRes = await apiFetch("/api/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camera_id: camId, zone_id: activeZones[0]?.id || null, track_id: 1, event_type: "manual_snapshot" })
+      });
+      if (!incRes.ok) return;
+      const inc = await incRes.json();
+      const snap = document.createElement("canvas");
+      const srcEl = currentMode === "ai" ? aiImg : video;
+      snap.width = (currentMode === "ai" ? aiImg.naturalWidth : video.videoWidth) || 1280;
+      snap.height = (currentMode === "ai" ? aiImg.naturalHeight : video.videoHeight) || 720;
+      snap.getContext("2d").drawImage(srcEl, 0, 0, snap.width, snap.height);
+      snap.toBlob(async (blob) => {
+        if (blob) {
+          const fd = new FormData();
+          fd.append("file", blob, `snapshot_${inc.id}.png`);
+          await apiFetch(`/api/incidents/${inc.id}/evidence`, { method: "POST", body: fd });
+        }
+        loadIncidents();
+      }, "image/png");
+    }
+
+    async function loadCameras() {
+      const res = await apiFetch("/api/cameras");
+      if (!res.ok) return;
+      const cams = await res.json();
+      document.getElementById("statCameras").textContent = cams.length;
+      const tbody = document.getElementById("camerasBody");
+      tbody.innerHTML = cams.length ? cams.map(c => `
+        <tr>
+          <td>${c.id}</td><td>${c.name}</td>
+          <td><span class="badge ${c.status === "online" ? "online" : "offline"}">${c.status}</span></td>
+          <td>${c.is_enabled ? "نعم" : "لا"}</td>
+          <td style="direction:ltr; text-align:right;">${c.last_heartbeat ? new Date(c.last_heartbeat).toLocaleString() : "—"}</td>
+          <td>
+            <button class="secondary small" onclick="toggleCamera(${c.id}, ${!c.is_enabled})">${c.is_enabled ? "تعطيل" : "تفعيل"}</button>
+            <button class="danger small" onclick="deleteCamera(${c.id})">حذف</button>
+          </td>
+        </tr>`).join("") : '<tr><td colspan="6" class="empty">لا توجد كاميرات</td></tr>';
+    }
+
+    async function createCamera(e) {
+      e.preventDefault();
+      await apiFetch("/api/cameras", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: document.getElementById("newCamName").value, status: document.getElementById("newCamStatus").value })
+      });
+      document.getElementById("newCamName").value = "";
+      loadCameras();
+    }
+
+    async function toggleCamera(id, enabled) {
+      await apiFetch(`/api/cameras/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_enabled: enabled })
+      });
+      loadCameras();
+    }
+
+    async function deleteCamera(id) {
+      const res = await apiFetch(`/api/cameras/${id}`, { method: "DELETE" });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.detail || "تعذر الحذف"); }
+      loadCameras();
+    }
+
+    async function loadIncidents() {
+      const params = new URLSearchParams();
+      const st = document.getElementById("incidentFilter").value;
+      const et = document.getElementById("incidentTypeFilter").value.trim();
+      const df = document.getElementById("incidentDateFrom").value;
+      const dt = document.getElementById("incidentDateTo").value;
+      if (st) params.set("status", st);
+      if (et) params.set("event_type", et);
+      if (df) params.set("date_from", df);
+      if (dt) params.set("date_to", dt);
+
+      const res = await apiFetch(`/api/incidents?${params.toString()}`);
+      if (!res.ok) return;
+      const incidents = await res.json();
+      if (!st && !et && !df && !dt) {
+        document.getElementById("statOpenIncidents").textContent = incidents.filter(i => i.status === "open" || i.status === "acknowledged").length;
+        document.getElementById("statResolvedIncidents").textContent = incidents.filter(i => i.status === "resolved" || i.status === "closed").length;
+      }
+
+      const tbody = document.getElementById("incidentsBody");
+      tbody.innerHTML = incidents.length ? incidents.map(inc => {
+        const items = inc.evidence_items || [];
+        const evHtml = items.length ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">` + items.map(ev => `
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <a href="${apiBase()}/api/evidence/${ev.id}" target="_blank"><img class="evidence-thumb" src="${apiBase()}/api/evidence/${ev.id}" alt="دليل" /></a>
+            <button class="danger small" onclick="deleteEvidence(${ev.id})" style="font-size:0.68rem; padding:2px 4px;">حذف</button>
+          </div>`).join("") + `</div>` : "—";
+        return `
+          <tr>
+            <td>${inc.id}</td><td>${inc.camera_id}</td><td>${inc.zone_id ?? "—"}</td><td>${inc.track_id ?? "—"}</td>
+            <td>${inc.event_type}</td>
+            <td><span class="badge ${inc.status}">${inc.status}</span></td>
+            <td>${evHtml}</td>
+            <td style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button class="secondary small" onclick="setIncidentStatus(${inc.id}, 'acknowledged')">Ack</button>
+              <button class="success small" onclick="setIncidentStatus(${inc.id}, 'resolved')">Resolve</button>
+              <button class="secondary small" onclick="setIncidentStatus(${inc.id}, 'closed')">Close</button>
+            </td>
+          </tr>`;
+      }).join("") : '<tr><td colspan="8" class="empty">لا توجد حوادث</td></tr>';
+    }
+
+    async function setIncidentStatus(id, status) {
+      await apiFetch(`/api/incidents/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      loadIncidents();
+    }
+
+    async function deleteEvidence(evId) {
+      await apiFetch(`/api/evidence/${evId}`, { method: "DELETE" });
+      loadIncidents();
+    }
+
+    async function loadUsers() {
+      const res = await apiFetch("/api/users");
+      if (!res.ok) return;
+      const users = await res.json();
+      document.getElementById("usersBody").innerHTML = users.map(u => `
+        <tr>
+          <td>${u.id}</td><td>${u.username}</td>
+          <td><span class="badge ${u.role === "owner" ? "owner" : ""}">${u.role}</span></td>
+          <td>${u.is_active ? "نعم" : "لا"}</td>
+          <td>${u.role === "owner" ? "محمي (Owner)" : `
+            <button class="secondary small" onclick="toggleUser(${u.id}, ${!u.is_active})">${u.is_active ? "تعطيل" : "تفعيل"}</button>
+            <button class="danger small" onclick="deleteUser(${u.id})">حذف</button>`}
+          </td>
+        </tr>`).join("");
+    }
+
+    async function createUser(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("newUserName").value,
+          password: document.getElementById("newUserPass").value,
+          role: document.getElementById("newUserRole").value
+        })
+      });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.detail || "خطأ"); return; }
+      document.getElementById("newUserName").value = "";
+      document.getElementById("newUserPass").value = "";
+      loadUsers();
+    }
+
+    async function toggleUser(id, active) {
+      await apiFetch(`/api/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: active })
+      });
+      loadUsers();
+    }
+
+    async function deleteUser(id) {
+      await apiFetch(`/api/users/${id}`, { method: "DELETE" });
+      loadUsers();
+    }
+
+    async function changeMyPassword(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ current_password: document.getElementById("curPw").value, new_password: document.getElementById("newPw").value })
+      });
+      const el = document.getElementById("pwChangeMsg");
+      if (res.ok) {
+        el.style.color = "var(--success)";
+        el.textContent = "تم تحديث كلمة المرور بنجاح.";
+        document.getElementById("curPw").value = "";
+        document.getElementById("newPw").value = "";
+      } else {
+        const d = await res.json().catch(() => ({}));
+        el.style.color = "var(--danger)";
+        el.textContent = d.detail || "فشل تحديث كلمة المرور.";
+      }
+    }
+
+    async function loadSettings() {
+      const res = await apiFetch("/api/settings");
+      if (!res.ok) return;
+      const s = await res.json();
+      document.getElementById("setConf").value = s.yolo_conf;
+      document.getElementById("setIou").value = s.yolo_iou;
+      document.getElementById("setImgsz").value = s.yolo_imgsz;
+      document.getElementById("setStride").value = s.frame_stride;
+      document.getElementById("setInact").value = s.inactivity_threshold_sec;
+      document.getElementById("setJitter").value = s.jitter_tolerance_px;
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          yolo_conf: Number(document.getElementById("setConf").value),
+          yolo_iou: Number(document.getElementById("setIou").value),
+          yolo_imgsz: Number(document.getElementById("setImgsz").value),
+          frame_stride: Number(document.getElementById("setStride").value),
+          inactivity_threshold_sec: Number(document.getElementById("setInact").value),
+          jitter_tolerance_px: Number(document.getElementById("setJitter").value)
+        })
+      });
+      const el = document.getElementById("settingsMsg");
+      el.style.color = res.ok ? "var(--success)" : "var(--danger)";
+      el.textContent = res.ok ? "تم حفظ الإعدادات وتطبيقها." : "فشل حفظ الإعدادات (تتطلب صلاحية Owner).";
+      loadSystemStatus();
+    }
+
+    async function loadSystemStatus() {
+      const res = await apiFetch("/api/system/status");
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById("systemStatusBox").textContent = JSON.stringify({
+        status: d.status,
+        app_env: d.app_env,
+        storage_backend: d.storage_backend,
+        db_integrity: d.db_integrity,
+        backup_count: d.backup_count,
+        latest_backup: d.latest_backup,
+        cameras: `${d.cameras_online}/${d.cameras_total} online`
+      }, null, 2);
+
+      document.getElementById("auditBody").innerHTML = (d.audit_logs || []).map(l => `
+        <tr>
+          <td>${l.id}</td><td>${l.actor_username}</td><td>${l.action}</td>
+          <td>${l.target_type ?? ""}#${l.target_id ?? ""}</td><td>${l.details ?? "—"}</td>
+          <td style="direction:ltr; text-align:right;">${l.created_at ?? ""}</td>
+        </tr>`).join("") || '<tr><td colspan="6" class="empty">لا توجد سجلات</td></tr>';
+    }
+
+    async function refreshAll() {
+      checkHealth();
+      const meRes = await apiFetch("/api/auth/me");
+      if (!meRes.ok) {
+        document.getElementById("userBadge").style.display = "none";
+        showLogin(true);
+        return;
+      }
+      const me = await meRes.json();
+      const ub = document.getElementById("userBadge");
+      ub.textContent = `${me.username} (${me.role})`;
+      ub.style.display = "inline-flex";
+      showLogin(false);
+      loadVideos();
+      loadCameras();
+      loadZones();
+      loadIncidents();
+    }
+
+    refreshAll();
+    setInterval(() => {
+      if (document.getElementById("loginOverlay").style.display === "none") loadIncidents();
+    }, 4000);
+  </script>
+</body>
+</html>
