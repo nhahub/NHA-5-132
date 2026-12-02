@@ -1,0 +1,24 @@
+# Environment & secrets
+.env
+.env.local
+.env.aws
+.env.*.local
+
+# Local databases & backups
+*.db
+*.sqlite
+*.sqlite3
+backups/
+
+# Runtime uploads & generated evidence
+evidence_files/
+uploaded_videos/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+__MACOSX/

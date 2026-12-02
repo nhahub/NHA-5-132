@@ -1,0 +1,17 @@
+# Experimental BoT-SORT configuration for static industrial CCTV (no GMC optical flow)
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.10
+new_track_thresh: 0.30
+track_buffer: 60
+match_thresh: 0.75
+fuse_score: True
+
+# Static CCTV camera: disable global motion compensation
+gmc_method: none
+
+# ReID settings (benchmark script can override with_reid)
+proximity_thresh: 0.5
+appearance_thresh: 0.8
+with_reid: False
+model: auto
