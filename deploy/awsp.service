@@ -1,0 +1,33 @@
+[Unit]
+Description=AWSP - Worker Tracking & Behavioral Analytics FastAPI Service
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/awsp
+EnvironmentFile=/etc/awsp/awsp.env
+
+# Single worker is REQUIRED: ai_service tracking state and the in-memory login
+# rate limiter live inside this process.
+ExecStart=/opt/awsp/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+
+Restart=always
+RestartSec=5
+LimitNOFILE=65535
+
+# Logging to journald (for CloudWatch Agent file shipping, see deploy/cloudwatch-agent.json
+# and switch StandardOutput/StandardError to append:/var/log/awsp/app.log)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=awsp
+
+# Basic systemd hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/awsp
+
+[Install]
+WantedBy=multi-user.target

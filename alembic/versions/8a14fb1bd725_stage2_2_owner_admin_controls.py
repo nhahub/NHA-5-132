@@ -40,7 +40,7 @@ def upgrade() -> None:
     sa.Column('updated_at', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('key')
     )
-    op.add_column('cam_status', sa.Column('is_enabled', sa.Boolean(), server_default='1', nullable=False))
+    op.add_column('cam_status', sa.Column('is_enabled', sa.Boolean(), server_default=sa.true(), nullable=False))
     # ### end Alembic commands ###
 
 

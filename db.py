@@ -12,20 +12,29 @@ from sqlalchemy import (
     String,
     create_engine,
     event,
+    true,
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 from app.config import settings
 
 DATABASE_URL = settings.database_url
 
-engine = create_engine(DATABASE_URL)
-
 if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(DATABASE_URL)
+
     @event.listens_for(engine, "connect")
     def _set_sqlite_pragma(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+else:
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        pool_size=5,
+        max_overflow=5,
+    )
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
@@ -35,7 +44,7 @@ class CamStatus(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     status = Column(String, default="offline")
-    is_enabled = Column(Boolean, default=True, nullable=False, server_default="1")
+    is_enabled = Column(Boolean, default=True, nullable=False, server_default=true())
     last_heartbeat = Column(DateTime, nullable=True)
 
 

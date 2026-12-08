@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -14,11 +14,12 @@ import schemas
 import rules
 import ai_service
 from app import auth
-from app.config import settings
+from app.config import BASE_DIR, settings, validate_settings
 from app.logging_config import setup_logging
 from app.services import audit_service, storage_service
 
 logger = setup_logging()
+validate_settings()
 
 db.Base.metadata.create_all(bind=db.engine)
 os.makedirs(settings.evidence_dir, exist_ok=True)
@@ -53,6 +54,11 @@ def seed_default_data():
             cam = db.CamStatus(id=1, name="Main Camera", status="online", last_heartbeat=datetime.utcnow())
             database.add(cam)
             database.commit()
+            if not settings.database_url.startswith("sqlite"):
+                database.execute(
+                    text("SELECT setval(pg_get_serial_sequence('cam_status', 'id'), COALESCE((SELECT MAX(id) FROM cam_status), 1))")
+                )
+                database.commit()
 
         default_path = os.path.join("aitrackingsystem", "aitrackingsystem", "video.mp4")
         if os.path.exists(default_path) and database.query(db.VideoSource).count() == 0:
@@ -72,13 +78,26 @@ seed_default_data()
 
 app = FastAPI(title="AWSP - Worker Tracking & Behavioral Analytics API")
 
+_cors_origins = ["*"] if settings.app_env == "local" else settings.cors_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _get_client_ip(request: Request) -> str:
+    """Resolve client IP, trusting X-Forwarded-For only behind Nginx in non-local environments."""
+    if settings.app_env != "local":
+        xff = request.headers.get("X-Forwarded-For", "")
+        if xff:
+            first_ip = xff.split(",")[0].strip()
+            if first_ip:
+                return first_ip
+    return request.client.host if request.client else "unknown"
 
 
 @app.get("/")
@@ -86,9 +105,18 @@ def health_check():
     return {"status": "online", "service": "AWSP Backend API"}
 
 
+@app.get("/health")
+def health(database: Session = Depends(db.get_db)):
+    try:
+        database.execute(text("SELECT 1"))
+        return {"status": "ok", "db": "ok"}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "error", "db": "error"})
+
+
 @app.get("/dashboard")
 def serve_dashboard():
-    return FileResponse("dashboard.html")
+    return FileResponse(os.path.join(BASE_DIR, "dashboard.html"))
 
 
 # ================= 0. المصادقة =================
@@ -99,7 +127,7 @@ def login(
     response: Response,
     database: Session = Depends(db.get_db),
 ):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _get_client_ip(request)
     auth.check_login_rate_limit(client_ip)
 
     user = database.query(db.User).filter(db.User.username == data.username, db.User.is_active == True).first()
@@ -447,7 +475,7 @@ def upload_evidence(
         database.commit()
     except Exception:
         database.rollback()
-        storage_service.delete_file_safe(path)
+        storage_service.delete_evidence(backend, path)
         raise
 
     return {
@@ -479,10 +507,11 @@ def delete_evidence(
     if not ev:
         raise HTTPException(status_code=404, detail="Evidence item not found")
     inc = database.query(db.Incident).filter(db.Incident.id == ev.incident_id).first()
+    backend = ev.storage_backend
     file_path = ev.file_path
     database.delete(ev)
     database.commit()
-    storage_service.delete_file_safe(file_path)
+    storage_service.delete_evidence(backend, file_path)
     if inc:
         remaining = database.query(db.EvidenceItem).filter(db.EvidenceItem.incident_id == inc.id).order_by(db.EvidenceItem.id.desc()).first()
         inc.evidence_path = f"/api/evidence/{remaining.id}" if remaining else None
@@ -740,7 +769,7 @@ def get_system_status(
     except Exception:
         db_integrity = "error"
 
-    backup_files = sorted(glob.glob(os.path.join("backups", "*.db")))
+    backup_files = sorted(glob.glob(os.path.join(BASE_DIR, "backups", "*.db")))
     cameras = database.query(db.CamStatus).all()
     online_cams = sum(1 for c in cameras if c.status == "online")
     logs = database.query(db.AuditLog).order_by(db.AuditLog.id.desc()).limit(30).all()

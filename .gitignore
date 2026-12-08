@@ -6,17 +6,23 @@
 
 # Local databases & backups
 *.db
-*.sqlite
-*.sqlite3
+*.sqlite*
 backups/
 
-# Runtime uploads & generated evidence
-evidence_files/
-uploaded_videos/
+# Runtime uploads & generated evidence (keep directories via .gitkeep)
+evidence_files/*
+!evidence_files/.gitkeep
+uploaded_videos/*
+!uploaded_videos/.gitkeep
 
-# Python caches
+# Model weights & archives
+models/*.pt
+*.rar
+
+# Python caches & virtual environments
 __pycache__/
 *.py[cod]
+*.pyc
 .pytest_cache/
 .venv/
 venv/

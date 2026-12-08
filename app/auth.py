@@ -19,6 +19,8 @@ CSRF_COOKIE_NAME = "awsp_csrf"
 CSRF_HEADER_NAME = "X-CSRF-Token"
 
 _RUNTIME_SECRET = secrets.token_urlsafe(32)
+# NOTE: In-memory per-IP login rate limiter; requires a single Uvicorn worker (--workers 1)
+# so all requests share this process's state.
 _FAILED_LOGINS: Dict[str, Deque[float]] = defaultdict(deque)
 
 ROLE_LEVELS = {
@@ -129,7 +131,7 @@ def decode_access_token(token: str) -> dict:
 def set_auth_cookies(response: Response, jwt_token: str) -> str:
     """Set HttpOnly session cookie and readable CSRF double-submit cookie."""
     csrf_token = secrets.token_urlsafe(32)
-    is_secure = settings.app_env != "local"
+    is_secure = settings.cookie_secure
     max_age = settings.jwt_expire_minutes * 60
     response.set_cookie(
         key=SESSION_COOKIE_NAME,

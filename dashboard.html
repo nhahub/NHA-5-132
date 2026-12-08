@@ -346,7 +346,7 @@
       </div>
       <div class="header-controls">
         <span id="userBadge" class="badge owner" style="display:none;"></span>
-        <input id="apiBaseInput" type="text" value="http://127.0.0.1:8000" style="width: 195px; direction: ltr;" />
+        <input id="apiBaseInput" type="text" value="" style="width: 195px; direction: ltr;" />
         <button class="small" onclick="refreshAll()">تحديث</button>
         <button id="logoutBtn" class="secondary small" onclick="doLogout()" style="display:none;">خروج</button>
         <span id="healthBadge" class="badge offline">غير متصل</span>
@@ -606,6 +606,16 @@
     function apiBase() {
       return document.getElementById("apiBaseInput").value.replace(/\/+$/, "");
     }
+
+    (function initApiBaseInput() {
+      const input = document.getElementById("apiBaseInput");
+      if (input && !input.value) {
+        const origin = window.location.origin;
+        input.value = (!origin || origin === "null" || window.location.protocol === "file:")
+          ? "http://127.0.0.1:8000"
+          : origin;
+      }
+    })();
 
     function getCookie(name) {
       const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
