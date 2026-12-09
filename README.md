@@ -55,15 +55,16 @@ Run the deployment scripts in this exact order on the EC2 instance:
    ./venv/bin/python scripts/make_password_hash.py --gen-jwt
    ```
 3. **Configure environment & domain**:
-   - Edit `/etc/awsp/awsp.env` (set `DATABASE_URL`, `ADMIN_PASSWORD_HASH`, `JWT_SECRET`, `CORS_ORIGINS`, optional `S3_BUCKET`).
+   - Edit `/etc/awsp/awsp.env` (set `DATABASE_URL`, `ADMIN_PASSWORD_HASH='...'` in **single quotes** because of `$` in the hash, `JWT_SECRET`, `CORS_ORIGINS`, optional `S3_BUCKET`).
    - Replace `YOUR_DOMAIN` in `/etc/nginx/sites-available/awsp` and run `sudo nginx -t && sudo systemctl reload nginx`.
 4. **Initialize PostgreSQL schema** (runs `create_all` and `alembic stamp head`):
    ```bash
    sudo bash /opt/awsp/deploy/init_db.sh
    ```
-   *(Optional)* Migrate existing SQLite data:
+   *(Optional)* Migrate existing SQLite data (`--truncate` is required because `init_db.sh` stamps `alembic_version`), then rotate the migrated admin password:
    ```bash
-   /opt/awsp/venv/bin/python /opt/awsp/scripts/migrate_sqlite_to_postgres.py --source /path/to/awsp_factory.db
+   /opt/awsp/venv/bin/python /opt/awsp/scripts/migrate_sqlite_to_postgres.py --source /path/to/awsp_factory.db --truncate
+   /opt/awsp/venv/bin/python /opt/awsp/scripts/set_owner_password.py
    ```
 5. **Start service & enable HTTPS**:
    ```bash
